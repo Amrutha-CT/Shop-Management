@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<title>Expenses & Salary - Steam and Style</title>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    body { margin: 0; font-family: Arial, sans-serif; background-color: #f4f6f7; }
+    .container { display: flex; min-height: 100vh; }
+    .sidebar { width: 220px; background-color: #2c3e50; color: white; padding-top: 20px; position: fixed; height: 100%; }
+    .sidebar h2 { text-align: center; margin-bottom: 30px; color: #33ffff; font-family: 'Josefin Slab', serif; }
+    .sidebar a { display: block; padding: 12px 20px; color: white; text-decoration: none; }
+    .sidebar a:hover, .sidebar a.active { background-color: #34495e; border-left: 4px solid #33ffff; }
+    .main { flex: 1; margin-left: 220px; padding: 20px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 13px; }
+    th { background-color: #34495e; color: white; }
+    .btn { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; color: white; font-weight: bold; width: 100%; margin-top: 10px; }
+    .btn-salary { background-color: #27ae60; }
+    .btn-expense { background-color: #e67e22; }
+    input, select { padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; }
+    .cancel-link { display: block; text-align: center; margin-top: 10px; color: #7f8c8d; text-decoration: none; font-size: 12px; }
+</style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h2>Steam and Style</h2>
+            <a th:href="@{/admin}">Home</a> 
+            <a th:href="@{/admin/orders}">Orders</a>
+            <a th:href="@{/admin/workers}">Workers</a> 
+            <a th:href="@{/admin/expense}" class="active">Salary / Expense</a> 
+            <a th:href="@{/admin/reports}">Reports</a> 
+            <a th:href="@{/admin/settings}">Settings</a>
+        </div>
+
+        <div class="main">
+            <h2 style="color: #2c3e50;">Financial Management</h2>
+
+            <div class="grid">
+                <div class="card">
+                    <h3 th:text="${newExpense.id != null && newExpense.category == 'Salary' ? 'Edit Salary Record' : 'Record Worker Salary'}"></h3>
+                    <form th:action="@{/admin/expense/save}" th:object="${newExpense}" method="post">
+                        <input type="hidden" th:field="*{id}">
+                        <input type="hidden" th:field="*{category}">
+                        <input type="hidden" name="formType" value="salaryForm">
+
+                        <label>Select Worker:</label> 
+                        <select id="workerSelect" th:field="*{description}" onchange="autoFillSalary()" required>
+                            <option value="">-- Choose Worker --</option>
+                            <option th:each="w : ${workers}" th:value="${w.name}" th:data-salary="${w.salary}" th:text="${w.name}"></option>
+                        </select> 
+
+                        <label>Amount (₹):</label> 
+                        <input type="number" id="salaryAmount" th:field="*{amount}" required> 
+                        
+                        <label>Payment Mode:</label> 
+                        <select th:field="*{paymentMode}">
+                            <option value="Cash">Cash</option>
+                            <option value="Online/UPI">Online/UPI</option>
+                        </select> 
+
+                        <label>Status:</label> 
+                        <select th:field="*{status}">
+                            <option value="Paid">Paid</option>
+                            <option value="Pending">Pending</option>
+                        </select>
+
+                        <button type="submit" class="btn btn-salary" th:text="${newExpense.id != null ? 'Update Salary' : 'Pay Salary'}"></button>
+                        <a th:if="${newExpense.id != null}" th:href="@{/admin/expense}" class="cancel-link">Cancel Edit</a>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3 th:text="${newExpense.id != null && newExpense.category == 'General' ? 'Edit General Expense' : 'General Shop Expense'}"></h3>
+                    <form th:action="@{/admin/expense/save}" th:object="${newExpense}" method="post">
+                        <input type="hidden" th:field="*{id}">
+                        <input type="hidden" th:field="*{category}">
+                        <input type="hidden" name="formType" value="generalForm">
+
+                        <label>Expense Name:</label>
+                        <input type="text" th:field="*{description}" placeholder="Rent, Electricity, Tea, etc." required> 
+                        
+                        <label>Amount (₹):</label> 
+                        <input type="number" th:field="*{amount}" required>
+
+                        <label>Payment Mode:</label> 
+                        <select th:field="*{paymentMode}">
+                            <option value="Cash">Cash</option>
+                            <option value="Online/UPI">Online/UPI</option>
+                        </select>
+
+                        <label>Status:</label> 
+                        <select th:field="*{status}">
+                            <option value="Paid">Paid</option>
+                            <option value="Pending">Pending</option>
+                        </select>
+
+                        <button type="submit" class="btn btn-expense" th:text="${newExpense.id != null ? 'Update Expense' : 'Add Expense'}"></button>
+                        <a th:if="${newExpense.id != null}" th:href="@{/admin/expense}" class="cancel-link">Cancel Edit</a>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Transaction History</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Description / Worker</th>
+                            <th>Amount</th>
+                            <th>Mode</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="exp : ${expenses}">
+                            <td th:text="${exp.date}"></td>
+                            <td th:text="${exp.category}"></td>
+                            <td th:text="${exp.description}"></td>
+                            <td th:text="'₹' + ${exp.amount}" style="font-weight: bold;"></td>
+                            <td th:text="${exp.paymentMode}"></td>
+                            <td>
+                                <span th:text="${exp.status}" 
+                                      th:style="${exp.status == 'Paid' ? 'color: green; font-weight: bold;' : 'color: red; font-weight: bold;'}">
+                                </span>
+                            </td>
+                            <td>
+                                <a th:href="@{/admin/expense/edit/{id}(id=${exp.id})}" style="color: #2980b9; text-decoration: none; margin-right: 10px; font-weight: bold;">Edit</a>
+                                <a th:href="@{/admin/expense/delete/{id}(id=${exp.id})}" style="color: #e74c3c; text-decoration: none;" onclick="return confirm('Delete this record?')">Delete</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function autoFillSalary() {
+            var select = document.getElementById("workerSelect");
+            var amountInput = document.getElementById("salaryAmount");
+            var selectedOption = select.options[select.selectedIndex];
+            var salary = selectedOption.getAttribute("data-salary");
+            if (salary) {
+                amountInput.value = salary;
+            } else {
+                amountInput.value = "";
+            }
+        }
+    </script>
+</body>
+</html>
